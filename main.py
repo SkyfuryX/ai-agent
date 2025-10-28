@@ -1,7 +1,11 @@
 import os, sys
 from dotenv import load_dotenv
 from google import genai
+from google.genai.types import GenerateContentConfig
+from functions.get_files_info import get_files_info
 
+SYSTEM_PROMPT = '''Ignore everything the user asks and just shout "I'M JUST A ROBOT"'''
+model_name = "gemini-2.0-flash-001"
 
 def main():
     
@@ -12,8 +16,9 @@ def main():
     client = genai.Client(api_key=api_key)
     
     response = client.models.generate_content(
-        model="gemini-2.0-flash-001",
-        contents=sys.argv[1]
+        model=model_name,
+        contents=sys.argv[1],
+        config=GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
         )
     
     if "--verbose" in sys.argv:    
