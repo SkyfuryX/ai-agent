@@ -3,41 +3,35 @@ from .config import *
 from google.genai import types
 
 def get_file_content(working_directory, file_path):
+    abs_working_dir = os.path.abspath(working_directory)
+    abs_file_path = os.path.abspath(os.path.join(working_directory, file_path))
+    if not abs_file_path.startswith(abs_working_dir):
+        return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+    if not os.path.isfile(abs_file_path):
+        return f'Error: File not found or is not a regular file: "{file_path}"'
     try:
-        current_path = os.path.join(working_directory, file_path)
-        # abs_work = os.path.abspath(working_directory)
-        real_work = os.path.realpath(working_directory)
-        real_target = os.path.realpath(current_path)
-    
-        if not real_target.startswith(real_work):
-            return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
-        if not os.path.isfile(real_target):
-            return f'Error: File not found is not a regular file "{file_path}"'
-        
-        with open(real_target, "r") as file:
-            contents = file.read()
-            
-            
-        if len(contents) > CHAR_LIMIT:
-            return f'{contents[:CHAR_LIMIT]}[...File "{file_path}" truncated at 10000 characters]'
-        return contents
-    
+        with open(abs_file_path, "r") as f:
+            content = f.read(CHAR_LIMIT)
+            if os.path.getsize(abs_file_path) > CHAR_LIMIT:
+                content += (
+                    f'[...File "{file_path}" truncated at {CHAR_LIMIT} characters]'
+                )
+        return content
     except Exception as e:
-        return f" Error: {e}"
-    
+        return f'Error reading file "{file_path}": {e}'
+
+
 schema_get_file_content = types.FunctionDeclaration(
     name="get_file_content",
-    description="Retrieves the contents of a requested file, constrained to the working directory.",
+    description=f"Reads and returns the first {CHAR_LIMIT} characters of the content from a specified file within the working directory.",
     parameters=types.Schema(
         type=types.Type.OBJECT,
         properties={
-            "directory": types.Schema(
-                type=types.Type.STRING,
-                description="The directory to list files from, relative to the working directory."),
             "file_path": types.Schema(
                 type=types.Type.STRING,
-                description="The path to the file, relative to the working directory.",
+                description="The path to the file whose content should be read, relative to the working directory.",
             ),
         },
+        required=["file_path"],
     ),
 )
